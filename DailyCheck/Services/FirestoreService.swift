@@ -43,6 +43,24 @@ enum FirestoreService {
             .document(userID)
             .setData(["deadlineMinutes": deadlineMinutes], merge: true)
     }
+    
+    
+    // Saves the user's name. Contacts see it in the alert email.
+    static func saveName(userID: String, name: String) async throws {
+        try await Firestore.firestore()
+            .collection("users")
+            .document(userID)
+            .setData(["name": name], merge: true)
+    }
+
+    // Reads the name. nil if it was never saved.
+    static func loadName(userID: String) async throws -> String? {
+        let snapshot = try await Firestore.firestore()
+            .collection("users")
+            .document(userID)
+            .getDocument()
+        return snapshot.data()?["name"] as? String
+    }
 
     // Reads the deadline setting. nil if it was never saved.
     static func loadDeadlineMinutes(userID: String) async throws -> Int? {
@@ -53,8 +71,6 @@ enum FirestoreService {
         return snapshot.data()?["deadlineMinutes"] as? Int
     }
 
-
-    
     // Reads the contacts from users/{userID}. Empty list if none.
     static func loadContacts(userID: String) async throws -> [String] {
         let snapshot = try await Firestore.firestore()

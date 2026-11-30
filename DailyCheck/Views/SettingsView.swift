@@ -11,6 +11,8 @@ struct SettingsView: View {
     let viewModel: CheckInViewModel
     
     @State private var newEmail = ""
+    @State private var nameText = ""
+    
     // A simple check. It is not perfect, just enough to catch typos.
     private var isNewEmailValid: Bool {
         newEmail.contains("@") && newEmail.contains(".")
@@ -19,8 +21,25 @@ struct SettingsView: View {
     var body: some View {
         Form {
             Section {
-                DatePicker("Check in before", selection: deadlineBinding , displayedComponents: .hourAndMinute)
-            }footer: {
+                HStack {
+                    TextField("Your name", text: $nameText)
+                        .textContentType(.name)
+                    
+                    Button("Save") {
+                        viewModel.updateName(nameText)
+                    }
+                    .disabled(nameText.trimmingCharacters(in: .whitespaces).isEmpty
+                              || nameText == viewModel.userName)
+                }
+            } header: {
+                Text("Your name")
+            } footer: {
+                Text("Your contacts see this name in the alert email.")
+            }
+            
+            Section {
+                DatePicker("Check in before", selection: deadlineBinding, displayedComponents: .hourAndMinute)
+            } footer: {
                 Text("If you have not checked in by this time, your contacts get an email.")
             }
             
@@ -55,6 +74,10 @@ struct SettingsView: View {
             }
         }
         .navigationTitle("Settings")
+        .onAppear {
+            nameText = viewModel.userName
+        }
+        
         
     }
     //DatePicker needs a Date, but we save an Int.
