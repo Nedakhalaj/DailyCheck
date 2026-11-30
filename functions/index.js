@@ -27,6 +27,7 @@ exports.checkMissedDeadlines = onSchedule(
 
     for (const doc of snapshot.docs) {
       const contacts = doc.get("contacts") || [];
+      const name = doc.get("name") || "Someone";
 
       // Nobody to email: mark it as handled so we don't check it again.
       if (contacts.length === 0) {
@@ -37,9 +38,9 @@ exports.checkMissedDeadlines = onSchedule(
       const {error} = await resend.emails.send({
         from: "DailyCheck <onboarding@resend.dev>",
         to: contacts,
-        subject: "DailyCheck: a missed check-in",
-        text: "Someone who added you as a contact in DailyCheck " +
-          "did not check in before their deadline today. " +
+        subject: `DailyCheck: ${name} missed a check-in`,
+        text: `${name} added you as a contact in DailyCheck ` +
+          "and did not check in before their deadline today. " +
           "Please call or visit them to make sure they are okay.",
       });
 

@@ -13,6 +13,7 @@ final class CheckInViewModel {
     private(set) var deadlineMinutes: Int
     private(set) var userID: String?
     private(set) var contacts: [String]
+    private(set) var userName: String
     private let defaults = UserDefaults.standard
     
     init() {
@@ -21,6 +22,7 @@ final class CheckInViewModel {
         lastCheckIn = saved == 0 ? nil : Date(timeIntervalSince1970: saved)
         deadlineMinutes = store.object(forKey: Keys.deadlineMinutes) as? Int ?? 20 * 60
         contacts = store.stringArray(forKey: Keys.contacts) ?? []
+        userName = store.string(forKey: Keys.userName) ?? ""
     }
     
     // MARK: - For the views
@@ -69,6 +71,7 @@ final class CheckInViewModel {
             await syncContacts()
             await syncLastCheckIn()
             await syncDeadline()
+            await syncName()
 
         } catch {
             print("Sign-in failed: \(error)")
@@ -96,6 +99,18 @@ final class CheckInViewModel {
         Task { await uploadContacts() }
     }
     
+    
+    // MARK: - Name
+
+    func updateName(_ text: String) {
+        let name = text.trimmingCharacters(in: .whitespaces)
+        guard !name.isEmpty else { return }
+
+        userName = name
+        defaults.set(name, forKey: Keys.userName)
+        Task { await uploadName() }
+    }
+
     
     // MARK: - Firestore
     
@@ -219,8 +234,36 @@ final class CheckInViewModel {
         }
     }
 
+    private func uploadName() async {
+        guard let userID else { return }
 
-    
+        do {
+            try await FirestoreService.saveName(userID: userID, name: userName)
+            print("Name saved to Firestore")
+        } catch {
+            print("Saving name failed: \(error)")
+        }
+    }
+
+    // New install: no name on the phone, so get it back from the server.
+    // Otherwise the phone is the newest copy, so send it up.
+    private func syncName() async {
+        guard let userID else { return }
+
+        if userName.isEmpty {
+            do {
+                if let saved = try await FirestoreService.loadName(userID: userID) {
+                    userName = saved
+                    defaults.set(saved, forKey: Keys.userName)
+                }
+            } catch {
+                print("Loading name failed: \(error)")
+            }
+        } else {
+            await uploadName()
+        }
+    }
+
     // MARK: - Reminders
     
     private func rescheduleReminders() {
@@ -233,5 +276,6 @@ final class CheckInViewModel {
         static let lastCheckIn = "lastCheckIn"
         static let deadlineMinutes = "deadlineMinutes"
         static let contacts = "contacts"
+        static let userName = "userName"
     }
 }
