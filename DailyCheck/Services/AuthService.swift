@@ -17,4 +17,8 @@ enum AuthService {
         let result = try await Auth.auth().signInAnonymously()
         return result.user.uid
     }
+    
+    static func signOut() throws {
+        try Auth.auth().signOut()
+    }
 }

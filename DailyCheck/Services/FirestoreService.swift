@@ -89,5 +89,12 @@ enum FirestoreService {
         let timestamp = snapshot.data()?["lastCheckIn"] as? Timestamp
         return timestamp?.dateValue()
     }
-
+    
+    // Deletes the whole users/{userID} document.
+    static func deleteUser(userID: String) async throws {
+        try await Firestore.firestore()
+            .collection("users")
+            .document(userID)
+            .delete()
+    }
 }
