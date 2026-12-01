@@ -111,6 +111,40 @@ final class CheckInViewModel {
         Task { await uploadName() }
     }
 
+    // MARK: - Delete data
+
+    func deleteMyData() async {
+        guard let userID else { return }
+
+        do {
+            try await FirestoreService.deleteUser(userID: userID)
+            try AuthService.signOut()
+        } catch {
+            print("Deleting data failed: \(error)")
+            return
+        }
+
+        resetLocalData()
+
+        do {
+            self.userID = try await AuthService.signInIfNeeded()
+        } catch {
+            print("Sign-in after delete failed: \(error)")
+        }
+    }
+
+    private func resetLocalData() {
+        defaults.removeObject(forKey: Keys.lastCheckIn)
+        defaults.removeObject(forKey: Keys.deadlineMinutes)
+        defaults.removeObject(forKey: Keys.contacts)
+        defaults.removeObject(forKey: Keys.userName)
+
+        lastCheckIn = nil
+        deadlineMinutes = 20 * 60
+        contacts = []
+        userName = ""
+        rescheduleReminders()
+    }
     
     // MARK: - Firestore
     

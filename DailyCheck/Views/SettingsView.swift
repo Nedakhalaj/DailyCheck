@@ -12,6 +12,7 @@ struct SettingsView: View {
     
     @State private var newEmail = ""
     @State private var nameText = ""
+    @State private var showDeleteConfirm = false
     
     // A simple check. It is not perfect, just enough to catch typos.
     private var isNewEmailValid: Bool {
@@ -72,13 +73,27 @@ struct SettingsView: View {
             } footer: {
                 Text("Up to 3 people. Swipe left to delete.")
             }
+            
+            Section {
+                Button("Delete my data", role: .destructive) {
+                    showDeleteConfirm = true
+                }
+            } footer: {
+                Text("Deletes your name, deadline, check-ins and contacts from this phone and from our server.")
+            }
         }
         .navigationTitle("Settings")
         .onAppear {
             nameText = viewModel.userName
         }
-        
-        
+        .confirmationDialog("Delete all your data?", isPresented: $showDeleteConfirm, titleVisibility: .visible) {
+            Button("Delete", role: .destructive) {
+                Task {
+                    await viewModel.deleteMyData()
+                    nameText = ""
+                }
+            }
+        }
     }
     //DatePicker needs a Date, but we save an Int.
     // This binding converts between them in both directions.
