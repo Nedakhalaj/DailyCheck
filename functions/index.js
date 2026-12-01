@@ -35,23 +35,33 @@ exports.checkMissedDeadlines = onSchedule(
         continue;
       }
 
-      const {error} = await resend.emails.send({
-        from: "DailyCheck <onboarding@resend.dev>",
-        to: contacts,
-        subject: `DailyCheck: ${name} missed a check-in`,
-        text: `${name} added you as a contact in DailyCheck ` +
-          "and did not check in before their deadline today. " +
-          "Please call or visit them to make sure they are okay.",
-      });
+            let sent = 0;
 
-      // Email failed: keep alertSent false, so we try again in 15 minutes.
-      if (error) {
-        logger.error(`Email failed for user ${doc.id}`, error);
+      for (const contact of contacts) {
+        const {error} = await resend.emails.send({
+          from: "DailyCheck <onboarding@resend.dev>",
+          to: contact,
+          subject: `DailyCheck: ${name} missed a check-in`,
+          text: `${name} added you as a contact in DailyCheck ` +
+            "and did not check in before their deadline today. " +
+            "Please call or visit them to make sure they are okay.",
+        });
+
+        if (error) {
+          logger.error(`Email failed for user ${doc.id}`, error);
+        } else {
+          sent++;
+        }
+      }
+
+      // Nobody got the email: keep alertSent false, so we try again in 15 minutes.
+      if (sent === 0) {
         continue;
       }
 
       await doc.ref.update({alertSent: true});
-      logger.info(`Alert sent for user ${doc.id}`);
+      logger.info(`Alert sent for user ${doc.id} to ${sent} of ${contacts.length} contacts`);
+
     }
   },
 );
