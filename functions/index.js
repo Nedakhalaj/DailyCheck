@@ -1,22 +1,27 @@
-const {setGlobalOptions} = require("firebase-functions");
-const {onSchedule} = require("firebase-functions/scheduler");
-const {defineSecret} = require("firebase-functions/params");
+const { setGlobalOptions } = require("firebase-functions");
+const { onSchedule } = require("firebase-functions/scheduler");
+const { defineSecret } = require("firebase-functions/params");
 const logger = require("firebase-functions/logger");
-const {initializeApp} = require("firebase-admin/app");
-const {getFirestore, Timestamp} = require("firebase-admin/firestore");
-const {Resend} = require("resend");
+const { initializeApp } = require("firebase-admin/app");
+const {
+  getFirestore,
+  Timestamp,
+  FieldValue,
+} = require("firebase-admin/firestore");
+const { Resend } = require("resend");
 
 initializeApp();
-setGlobalOptions({region: "europe-west1", maxInstances: 1});
+setGlobalOptions({ region: "europe-west1", maxInstances: 1 });
 
 const resendApiKey = defineSecret("RESEND_API_KEY");
+const ONE_DAY = 24 * 60 * 60 * 1000; // in milliseconds
 
 // Sends one email to each contact. Returns how many emails were sent.
 async function sendToContacts(resend, userID, contacts, subject, text) {
   let sent = 0;
 
   for (const contact of contacts) {
-    const {error} = await resend.emails.send({
+    const { error } = await resend.emails.send({
       from: "DailyCheck <onboarding@resend.dev>",
       to: contact,
       subject: subject,
@@ -35,12 +40,13 @@ async function sendToContacts(resend, userID, contacts, subject, text) {
 
 // Every 15 minutes: email the contacts of users who missed their deadline.
 exports.checkMissedDeadlines = onSchedule(
-  {schedule: "every 15 minutes", secrets: [resendApiKey]},
+  { schedule: "every 15 minutes", secrets: [resendApiKey] },
   async () => {
     const db = getFirestore();
     const resend = new Resend(resendApiKey.value());
 
-    const snapshot = await db.collection("users")
+    const snapshot = await db
+      .collection("users")
       .where("alertSent", "==", false)
       .where("nextDeadline", "<=", Timestamp.now())
       .get();
@@ -53,11 +59,11 @@ exports.checkMissedDeadlines = onSchedule(
 
       // Nobody to email: mark it as handled so we don't check it again.
       if (contacts.length === 0) {
-        await doc.ref.update({alertSent: true});
+        await doc.ref.update({ alertSent: true });
         continue;
       }
 
-          const sent = await sendToContacts(
+      const sent = await sendToContacts(
         resend,
         doc.id,
         contacts,
@@ -67,15 +73,57 @@ exports.checkMissedDeadlines = onSchedule(
           "Please call or visit them to make sure they are okay.",
       );
 
-
       // Nobody got the email: keep alertSent false, so we try again in 15 minutes.
       if (sent === 0) {
         continue;
       }
 
-      await doc.ref.update({alertSent: true});
-      logger.info(`Alert sent for user ${doc.id} to ${sent} of ${contacts.length} contacts`);
+      await doc.ref.update({
+        alertSent: true,
+        followUpAt: Timestamp.fromMillis(Date.now() + ONE_DAY),
+      });
+      logger.info(
+        `Alert sent for user ${doc.id} to ${sent} of ${contacts.length} contacts`,
+      );
+    }
 
+    // Second pass: one follow-up email 24 hours after the first alert.
+    const followUps = await db
+      .collection("users")
+      .where("followUpAt", "<=", Timestamp.now())
+      .get();
+
+    logger.info(`Found ${followUps.size} follow-ups`);
+
+    for (const doc of followUps.docs) {
+      const contacts = doc.get("contacts") || [];
+      const name = doc.get("name") || "Someone";
+
+      // Checked in since the first alert, or no contacts: no follow-up.
+      if (doc.get("alertSent") === false || contacts.length === 0) {
+        await doc.ref.update({ followUpAt: FieldValue.delete() });
+        continue;
+      }
+
+      const sent = await sendToContacts(
+        resend,
+        doc.id,
+        contacts,
+        `Reminder: ${name} has still not checked in`,
+        `Yesterday we told you that ${name} missed a check-in in DailyCheck. ` +
+          "They have still not checked in. " +
+          "Please call or visit them to make sure they are okay.",
+      );
+
+      // Nobody got it: keep followUpAt, so we try again in 15 minutes.
+      if (sent === 0) {
+        continue;
+      }
+
+      await doc.ref.update({ followUpAt: FieldValue.delete() });
+      logger.info(
+        `Follow-up sent for user ${doc.id} to ${sent} of ${contacts.length} contacts`,
+      );
     }
   },
 );
