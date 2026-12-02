@@ -11,6 +11,28 @@ setGlobalOptions({region: "europe-west1", maxInstances: 1});
 
 const resendApiKey = defineSecret("RESEND_API_KEY");
 
+// Sends one email to each contact. Returns how many emails were sent.
+async function sendToContacts(resend, userID, contacts, subject, text) {
+  let sent = 0;
+
+  for (const contact of contacts) {
+    const {error} = await resend.emails.send({
+      from: "DailyCheck <onboarding@resend.dev>",
+      to: contact,
+      subject: subject,
+      text: text,
+    });
+
+    if (error) {
+      logger.error(`Email failed for user ${userID}`, error);
+    } else {
+      sent++;
+    }
+  }
+
+  return sent;
+}
+
 // Every 15 minutes: email the contacts of users who missed their deadline.
 exports.checkMissedDeadlines = onSchedule(
   {schedule: "every 15 minutes", secrets: [resendApiKey]},
@@ -35,24 +57,16 @@ exports.checkMissedDeadlines = onSchedule(
         continue;
       }
 
-            let sent = 0;
+          const sent = await sendToContacts(
+        resend,
+        doc.id,
+        contacts,
+        `DailyCheck: ${name} missed a check-in`,
+        `${name} added you as a contact in DailyCheck ` +
+          "and did not check in before their deadline today. " +
+          "Please call or visit them to make sure they are okay.",
+      );
 
-      for (const contact of contacts) {
-        const {error} = await resend.emails.send({
-          from: "DailyCheck <onboarding@resend.dev>",
-          to: contact,
-          subject: `DailyCheck: ${name} missed a check-in`,
-          text: `${name} added you as a contact in DailyCheck ` +
-            "and did not check in before their deadline today. " +
-            "Please call or visit them to make sure they are okay.",
-        });
-
-        if (error) {
-          logger.error(`Email failed for user ${doc.id}`, error);
-        } else {
-          sent++;
-        }
-      }
 
       // Nobody got the email: keep alertSent false, so we try again in 15 minutes.
       if (sent === 0) {
