@@ -22,7 +22,7 @@ async function sendToContacts(resend, userID, contacts, subject, text) {
 
   for (const contact of contacts) {
     const { error } = await resend.emails.send({
-      from: "DailyCheck <onboarding@resend.dev>",
+      from: "DailyCheck <alert@alerts.royan.se>",
       to: contact,
       subject: subject,
       text: text,
