@@ -37,7 +37,7 @@ async function sendToContacts(resend, userID, contacts, subject, text) {
 
   return sent;
 }
-const
+
 // Every 15 minutes: email the contacts of users who missed their deadline.
 exports.checkMissedDeadlines = onSchedule(
   { schedule: "every 15 minutes", secrets: [resendApiKey] },
