@@ -79,8 +79,13 @@ struct SettingsView: View {
                     showDeleteConfirm = true
                 }
             } footer: {
-                Text("Deletes your name, deadline, check-ins and contacts from this phone and from our server.")
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Deletes your name, deadline, check-ins and contacts from this phone and from our server.")
+                    Text("Deleting the app does not stop alerts. Tap Delete my data first.")
+                        .bold()
+                }
             }
+
         }
         .navigationTitle("Settings")
         .onAppear {
