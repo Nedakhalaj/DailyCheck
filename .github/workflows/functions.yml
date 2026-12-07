@@ -1,3 +1,5 @@
+name: Check functions
+
 on:
   pull_request:
   push:
