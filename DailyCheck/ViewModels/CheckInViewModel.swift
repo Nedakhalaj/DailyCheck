@@ -40,6 +40,12 @@ final class CheckInViewModel {
         ) ?? Date()
     }
     
+    // True if the last check-in was today.
+    var hasCheckedInToday: Bool {
+        guard let lastCheckIn else { return false }
+        return Calendar.current.isDateInToday(lastCheckIn)
+    }
+    
     // MARK: - User actions
     func checkIn() {
         let now = Date()
@@ -200,12 +206,7 @@ final class CheckInViewModel {
         let now = Date()
         let todayDeadline = deadlineDate
 
-        var checkedInToday = false
-        if let lastCheckIn {
-            checkedInToday = calendar.isDateInToday(lastCheckIn)
-        }
-
-        if !checkedInToday && todayDeadline > now {
+        if !hasCheckedInToday && todayDeadline > now {
             return todayDeadline
         }
         return calendar.date(byAdding: .day, value: 1, to: todayDeadline) ?? todayDeadline

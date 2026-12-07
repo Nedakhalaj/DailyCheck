@@ -17,16 +17,27 @@ struct ContentView: View {
             VStack(spacing: 24){
                 Text("Daily Check")
                     .font(.largeTitle.bold())
-                Button{
+                Button {
                     viewModel.checkIn()
-                }label: {
-                    Text("I'm okay")
-                        .font(.title2.bold())
-                        .foregroundStyle(.white)
-                        .frame(width: 200, height: 200)
-                        .background(Circle().fill(.green))
+                } label: {
+                    VStack(spacing: 8) {
+                        if viewModel.hasCheckedInToday {
+                            Image(systemName: "checkmark")
+                                .font(.largeTitle.bold())
+                            Text("Done for today")
+                        } else {
+                            Text("I'm okay")
+                        }
+                    }
+                    .font(.title2.bold())
+                    .foregroundStyle(viewModel.hasCheckedInToday ? Color.green : Color.white)
+                    .frame(width: 200, height: 200)
+                    .background(
+                        Circle().fill(viewModel.hasCheckedInToday ? Color.green.opacity(0.15) : Color.green)
+                    )
                 }
                 .buttonStyle(.plain)
+                .animation(.easeInOut, value: viewModel.hasCheckedInToday)
                 if let lastCheckIn = viewModel.lastCheckIn {
                     Text("Last check-in: \(lastCheckIn.formatted(date: .abbreviated, time: .shortened))")
                         .foregroundStyle(.secondary)
@@ -34,7 +45,9 @@ struct ContentView: View {
                     Text("No check-in yet")
                         .foregroundStyle(.secondary)
                 }
-                Text("Check in before \(viewModel.deadlineText)")
+                Text(viewModel.hasCheckedInToday
+                     ? "See you tomorrow before \(viewModel.deadlineText)"
+                     : "Check in before \(viewModel.deadlineText)")
                     .font(.headline)
             }
             .padding()
