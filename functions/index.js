@@ -34,10 +34,8 @@ async function sendToContacts(resend, userID, contacts, subject, text) {
       sent++;
     }
   }
-
   return sent;
 }
-
 // Every 15 minutes: email the contacts of users who missed their deadline.
 exports.checkMissedDeadlines = onSchedule(
   { schedule: "every 15 minutes", secrets: [resendApiKey] },
@@ -81,6 +79,7 @@ exports.checkMissedDeadlines = onSchedule(
       await doc.ref.update({
         alertSent: true,
         followUpAt: Timestamp.fromMillis(Date.now() + ONE_DAY),
+        deleteAt: FieldValue.delete(),
       });
       logger.info(
         `Alert sent for user ${doc.id} to ${sent} of ${contacts.length} contacts`,
@@ -119,11 +118,34 @@ exports.checkMissedDeadlines = onSchedule(
       if (sent === 0) {
         continue;
       }
+            await doc.ref.update({
+        followUpAt: FieldValue.delete(),
+        deleteAt: Timestamp.fromMillis(Date.now() + 30 * ONE_DAY),
+      });
 
-      await doc.ref.update({ followUpAt: FieldValue.delete() });
-      logger.info(
+            logger.info(
         `Follow-up sent for user ${doc.id} to ${sent} of ${contacts.length} contacts`,
       );
     }
+
+    // Third pass: delete users who never checked in after the reminder.
+    const oldUsers = await db
+      .collection("users")
+      .where("deleteAt", "<=", Timestamp.now())
+      .get();
+
+    logger.info(`Found ${oldUsers.size} users to delete`);
+
+    for (const doc of oldUsers.docs) {
+      // Checked in since the reminder: keep the user.
+      if (doc.get("alertSent") === false) {
+        await doc.ref.update({ deleteAt: FieldValue.delete() });
+        continue;
+      }
+
+      await doc.ref.delete();
+      logger.info(`Deleted data for user ${doc.id}`);
+    }
   },
 );
+
