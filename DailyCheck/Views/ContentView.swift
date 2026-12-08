@@ -48,7 +48,22 @@ struct ContentView: View {
                 Text(viewModel.hasCheckedInToday
                      ? "See you tomorrow before \(viewModel.deadlineText)"
                      : "Check in before \(viewModel.deadlineText)")
-                    .font(.headline)
+                .font(.headline)
+                
+                if viewModel.hasNoContacts {
+                    NavigationLink {
+                        SettingsView(viewModel: viewModel)
+                    } label: {
+                        Label("No contacts yet. Nobody will be alerted. Tap to add one.",
+                              systemImage: "exclamationmark.triangle.fill")
+                        .font(.subheadline)
+                        .foregroundStyle(.orange)
+                        .padding()
+                        .background(Color.orange.opacity(0.15),
+                                    in: RoundedRectangle(cornerRadius: 12))
+                    }
+                    .buttonStyle(.plain)
+                }
             }
             .padding()
             .toolbar {

@@ -45,7 +45,12 @@ final class CheckInViewModel {
         guard let lastCheckIn else { return false }
         return Calendar.current.isDateInToday(lastCheckIn)
     }
-    
+     
+    // True if nobody would get an alert.
+    var hasNoContacts: Bool {
+        contacts.isEmpty
+    }
+
     // MARK: - User actions
     func checkIn() {
         let now = Date()
