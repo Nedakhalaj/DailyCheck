@@ -55,6 +55,33 @@ final class CheckInViewModel {
     var needsSetup: Bool {
         userName.isEmpty && contacts.isEmpty
     }
+    // "Good morning, Neda"
+    var greeting: String {
+        let hour = Calendar.current.component(.hour, from: Date())
+        let part: String
+        switch hour {
+        case 5..<12: part = "Good morning"
+        case 12..<18: part = "Good afternoon"
+        default: part = "Good evening"
+        }
+        return userName.isEmpty ? part : "\(part), \(userName)"
+    }
+
+    // "Today at 16:58", "Yesterday at 09:10" or "7 Dec at 16:58"
+    var lastCheckInText: String {
+        guard let lastCheckIn else { return "Not yet" }
+        let time = lastCheckIn.formatted(date: .omitted, time: .shortened)
+        let calendar = Calendar.current
+        if calendar.isDateInToday(lastCheckIn) { return "Today at \(time)" }
+        if calendar.isDateInYesterday(lastCheckIn) { return "Yesterday at \(time)" }
+        return lastCheckIn.formatted(.dateTime.day().month()) + " at \(time)"
+    }
+
+    // "1 contact" or "2 contacts"
+    var contactsText: String {
+        contacts.count == 1 ? "1 contact" : "\(contacts.count) contacts"
+    }
+
 
     // A simple check. Not perfect, just enough to catch typos.
     func isValidEmail(_ text: String) -> Bool {
