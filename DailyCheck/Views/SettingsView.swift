@@ -14,10 +14,6 @@ struct SettingsView: View {
     @State private var nameText = ""
     @State private var showDeleteConfirm = false
     
-    // A simple check. It is not perfect, just enough to catch typos.
-    private var isNewEmailValid: Bool {
-        newEmail.contains("@") && newEmail.contains(".")
-    }
     
     var body: some View {
         Form {
@@ -64,7 +60,7 @@ struct SettingsView: View {
                             viewModel.addContact(newEmail)
                             newEmail = ""
                         }
-                        .disabled(!isNewEmailValid)
+                        .disabled(!viewModel.isValidEmail(newEmail))
                     }
                 }
                 
