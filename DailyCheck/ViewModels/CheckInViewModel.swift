@@ -50,6 +50,16 @@ final class CheckInViewModel {
     var hasNoContacts: Bool {
         contacts.isEmpty
     }
+    
+    // True for a new user: no name and no contacts yet.
+    var needsSetup: Bool {
+        userName.isEmpty && contacts.isEmpty
+    }
+
+    // A simple check. Not perfect, just enough to catch typos.
+    func isValidEmail(_ text: String) -> Bool {
+        text.contains("@") && text.contains(".")
+    }
 
     // MARK: - User actions
     func checkIn() {
@@ -120,6 +130,14 @@ final class CheckInViewModel {
         userName = name
         defaults.set(name, forKey: Keys.userName)
         Task { await uploadName() }
+    }
+    
+    // MARK: - Setup
+
+    func completeSetup(name: String, contact: String, deadline: Date) {
+        updateName(name)
+        addContact(contact)
+        updateDeadline(from: deadline)
     }
 
     // MARK: - Delete data
