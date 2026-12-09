@@ -15,6 +15,7 @@ final class CheckInViewModel {
     private(set) var contacts: [String]
     private(set) var userName: String
     private let defaults = UserDefaults.standard
+    private(set) var currentDate = Date()
     
     init() {
         let store = UserDefaults.standard
@@ -43,7 +44,7 @@ final class CheckInViewModel {
     // True if the last check-in was today.
     var hasCheckedInToday: Bool {
         guard let lastCheckIn else { return false }
-        return Calendar.current.isDateInToday(lastCheckIn)
+        return Calendar.current.isDate(lastCheckIn, inSameDayAs: currentDate)
     }
      
     // True if nobody would get an alert.
@@ -57,7 +58,7 @@ final class CheckInViewModel {
     }
     // "Good morning, Neda"
     var greeting: String {
-        let hour = Calendar.current.component(.hour, from: Date())
+        let hour = Calendar.current.component(.hour, from: currentDate)
         let part: String
         switch hour {
         case 5..<12: part = "Good morning"
@@ -92,6 +93,7 @@ final class CheckInViewModel {
     func checkIn() {
         let now = Date()
         lastCheckIn = now
+        currentDate = now
         defaults.set(now.timeIntervalSince1970, forKey: Keys.lastCheckIn)
         rescheduleReminders()
         Task { await uploadCheckIn(at: now) }
@@ -110,9 +112,6 @@ final class CheckInViewModel {
     }
     
     func setUp() async {
-        await NotificationManager.requestPermission()
-        rescheduleReminders()
-        
         do {
             userID = try await AuthService.signInIfNeeded()
             print("Signed in with uid: \(userID ?? "none")")
@@ -120,13 +119,23 @@ final class CheckInViewModel {
             await syncLastCheckIn()
             await syncDeadline()
             await syncName()
-
         } catch {
             print("Sign-in failed: \(error)")
         }
+
+        // New users are asked after setup instead.
+        if !needsSetup {
+            await NotificationManager.requestPermission()
+        }
+        rescheduleReminders()
     }
     
-    
+    // Called every time the app comes back on screen.
+    func refresh() {
+        currentDate = Date()
+        rescheduleReminders()
+    }
+
     // MARK: - Contacts
     
     func addContact(_ text: String) {
@@ -165,6 +174,10 @@ final class CheckInViewModel {
         updateName(name)
         addContact(contact)
         updateDeadline(from: deadline)
+        Task {
+            await NotificationManager.requestPermission()
+            rescheduleReminders()
+        }
     }
 
     // MARK: - Delete data

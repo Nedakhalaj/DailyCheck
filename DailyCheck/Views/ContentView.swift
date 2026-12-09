@@ -8,6 +8,8 @@
 import SwiftUI
 struct ContentView: View {
     @State private var viewModel = CheckInViewModel()
+    @Environment(\.scenePhase) private var scenePhase
+    
     var body: some View {
         Group {
             if viewModel.needsSetup {
@@ -19,6 +21,11 @@ struct ContentView: View {
         .tint(.green)
         .task {
             await viewModel.setUp()
+        }
+        .onChange(of: scenePhase) { _, newPhase in
+            if newPhase == .active {
+                viewModel.refresh()
+            }
         }
     }
     // MARK: - Main screen
