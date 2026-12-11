@@ -70,6 +70,11 @@ struct SettingsView: View {
                 Text("Up to 3 people. Swipe left to delete.")
             }
             
+            Section("About") {
+                Link(destination: Self.privacyURL) {
+                    Label("Privacy policy", systemImage: "hand.raised")
+                }
+            }
             Section {
                 Button("Delete my data", role: .destructive) {
                     showDeleteConfirm = true
@@ -81,7 +86,6 @@ struct SettingsView: View {
                         .bold()
                 }
             }
-
         }
         .navigationTitle("Settings")
         .onAppear {
@@ -104,6 +108,8 @@ struct SettingsView: View {
             set: { viewModel.updateDeadline(from: $0) }
         )
     }
+    
+    private static let privacyURL = URL(string: "https://nedakhalaj.github.io/DailyCheck/privacy.html")!
 }
 
 #Preview {
